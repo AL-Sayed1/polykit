@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Atlas · PolyKit addon</title>
-  <meta name="description" content="Map questions: pin a place or find a country." />
+  <meta name="description" content="Pin a city. Find a country. Learn the map by touching it." />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#141210" />
   <link rel="icon" href="/polykit/favicon.ico" sizes="48x48" />
@@ -14,14 +14,14 @@
   <link rel="canonical" href="https://al-sayed1.github.io/polykit/addons/atlas.html" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Atlas · PolyKit addon" />
-  <meta property="og:description" content="Map questions: pin a place or find a country." />
+  <meta property="og:description" content="Pin a city. Find a country. Learn the map by touching it." />
   <meta property="og:image" content="https://al-sayed1.github.io/polykit/assets/img/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="../assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../assets/app/app.css?v=4f5ef859d2" />
-  <link rel="stylesheet" href="../assets/site.css?v=09c0dc69db" />
+  <link rel="stylesheet" href="../assets/site.css?v=bb80df05ae" />
 </head>
 <body class="is-addon">
 
@@ -50,28 +50,32 @@
     </div>
   </header>
 
-<main id="main" class="addon-page" data-addon-page="atlas" data-version="1.0.1" data-list="https://raw.githubusercontent.com/AL-Sayed1/polykit-subject-packs/main/addons.json">
+<main id="main" class="addon-page" data-addon-page="atlas" data-version="1.0.2" data-list="https://raw.githubusercontent.com/AL-Sayed1/polykit-subject-packs/main/addons.json">
   <div class="wrap">
     <a class="text-link addon-back" href="../addons.html"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg> All addons</a>
     <header class="addon-head">
       <img class="market-logo" src="../assets/addons/atlas.png" alt="" width="96" height="96" />
       <div class="addon-head-text">
         <h1 class="h-display">Atlas</h1>
-        <p class="lead">Map questions: pin a place or find a country.</p>
+        <p class="lead">Pin a city. Find a country. Learn the map by touching it.</p>
       </div>
       <div class="addon-get">
-        <a class="btn-pill btn-pill-primary" href="polykit://store/atlas">Open in PolyKit</a>
-        <a class="text-link" href="https://github.com/AL-Sayed1/polykit-subject-packs/releases/download/atlas-v1.0.1/atlas.pkaddon" data-market-download>Download the file</a>
+        <a class="btn-pill btn-pill-primary" href="polykit://store/atlas" data-market-app>Open in PolyKit</a>
+        <a class="text-link" href="https://github.com/AL-Sayed1/polykit-subject-packs/releases/download/atlas-v1.0.2/atlas.pkaddon" data-market-download>Download the file</a>
       </div>
+      <p class="addon-needs" data-market-needs role="status"><span>The button needs PolyKit 4.4.0 or newer on your computer.</span> <a class="text-link" href="../index.html#download">Get PolyKit</a></p>
     </header>
   </div>
-  
+  <div class="addon-shots" tabindex="0" role="group" aria-label="Pictures of Atlas">
+      <figure><a href="../assets/addons/atlas-1.webp"><img src="../assets/addons/atlas-1.webp" alt="Pin a place, and see how close you were" /></a><figcaption>Pin a place, and see how close you were</figcaption></figure>
+      <figure><a href="../assets/addons/atlas-2.webp"><img src="../assets/addons/atlas-2.webp" alt="Find a country on a blank map" /></a><figcaption>Find a country on a blank map</figcaption></figure>
+  </div>
   <div class="wrap">
     <div class="addon-cols">
       <div class="addon-main">
-        
-        <section><h2>What’s new <small data-market-version>1.0.1</small></h2>
-          <div class="addon-notes" data-market-notes><p>Its maker left no notes for this version.</p></div>
+        <section class="addon-about"><h2 class="sr-only">About Atlas</h2><p>Two new kinds of card for anything with a place in it: drop a pin where the city is, or click the country on a blank map.</p><p>After you answer, the right place is marked on the same map as yours, so you see how far off you were.</p></section>
+        <section><h2>What’s new <small data-market-version>1.0.2 · Dec 29, 2026</small></h2>
+          <div class="addon-notes" data-market-notes><ul><li>Questions sit in the middle of the card, at a width that is easy to read, also in a wide window.</li></ul></div>
         </section>
       </div>
       <aside class="addon-side">
@@ -81,28 +85,28 @@
           <div><dt>Works with</dt><dd>PolyKit 3.0.3 or newer</dd></div>
           <div><dt>Made by</dt><dd>PolyKit</dd></div>
         </dl>
-        
-        <section><h2>What it can do</h2><ul class="addon-can" data-market-facts><li data-tone="strong"><b>Runs in the PolyKit window</b><span>It can see your PolyKit data and do anything the window can, including installing other addons.</span></li><li><b>Adds question types</b><span>Pin a place, Find the country</span></li></ul></section>
+        <div class="addon-tags"><a href="../addons.html?tag=Geography">Geography</a><a href="../addons.html?tag=Maps">Maps</a><a href="../addons.html?tag=Languages">Languages</a></div>
+        <section><h2>What it can do</h2><ul class="addon-can" data-market-facts><li data-tone="strong"><b>Works in the PolyKit window</b><span>It can see and change your notes, cards and tasks, and do anything else PolyKit can.</span></li><li><b>Adds question types</b><span>Pin a place, Find the country</span></li></ul></section>
         <a target="_blank" rel="noopener" class="text-link" href="https://github.com/AL-Sayed1/polykit-subject-packs">Source code <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></a>
       </aside>
     </div>
     <section class="addon-like"><h2>You might also like</h2><ul class="market-grid">
         <li class="market-card" data-market-addon="chemistry-lab">
           <a href="../addons/chemistry-lab.html">
-            <span class="market-pic"><img class="market-logo" src="../assets/addons/chemistry-lab.png" alt="" width="72" height="72" /></span>
-            <span class="market-row"><img class="market-logo" src="../assets/addons/chemistry-lab.png" alt="" width="48" height="48" /><span><b>Chemistry Lab</b><span>Draw molecules and electron dot structures, checked by the rules of chemistry.</span></span></span>
+            <span class="market-pic"><img src="../assets/addons/chemistry-lab-1.webp" alt="" loading="lazy" /></span>
+            <span class="market-row"><img class="market-logo" src="../assets/addons/chemistry-lab.png" alt="" width="48" height="48" /><span><b>Chemistry Lab</b><span>Draw the molecule instead of picking it from a list.</span></span></span>
           </a>
         </li>
         <li class="market-card" data-market-addon="circuit-bench">
           <a href="../addons/circuit-bench.html">
-            <span class="market-pic"><img class="market-logo" src="../assets/addons/circuit-bench.png" alt="" width="72" height="72" /></span>
-            <span class="market-row"><img class="market-logo" src="../assets/addons/circuit-bench.png" alt="" width="48" height="48" /><span><b>Circuit Bench</b><span>Wire logic gates or build state machines, tested by how they behave.</span></span></span>
+            <span class="market-pic"><img src="../assets/addons/circuit-bench-1.webp" alt="" loading="lazy" /></span>
+            <span class="market-row"><img class="market-logo" src="../assets/addons/circuit-bench.png" alt="" width="48" height="48" /><span><b>Circuit Bench</b><span>Wire gates and build state machines, tested by how they behave.</span></span></span>
           </a>
         </li>
         <li class="market-card" data-market-addon="coderunner">
           <a href="../addons/coderunner.html">
-            <span class="market-pic"><img class="market-logo" src="../assets/addons/coderunner.png" alt="" width="72" height="72" /></span>
-            <span class="market-row"><img class="market-logo" src="../assets/addons/coderunner.png" alt="" width="48" height="48" /><span><b>CodeRunner</b><span>Programming questions, checked by running your code on your computer. Quizzes pulled from Moodle keep their CodeRunner questions.</span></span></span>
+            <span class="market-pic"><img src="../assets/addons/coderunner-1.webp" alt="" loading="lazy" /></span>
+            <span class="market-row"><img class="market-logo" src="../assets/addons/coderunner.png" alt="" width="48" height="48" /><span><b>CodeRunner</b><span>Write real code, and see it pass its tests.</span></span></span>
           </a>
         </li>
       </ul></section>
@@ -128,6 +132,6 @@
     </div>
   </footer>
   <script src="../assets/site.js?v=1291a4545f" defer></script>
-  <script src="../assets/addons.js?v=d68ed65c2b" defer></script>
+  <script src="../assets/addons.js?v=02c5814769" defer></script>
 </body>
 </html>

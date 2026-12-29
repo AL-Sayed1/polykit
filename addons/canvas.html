@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Canvas LMS · PolyKit addon</title>
-  <meta name="description" content="Connect any Canvas LMS site with a Canvas-native layout: course cards, modules, guarded submissions, What-If grades, offline files, Study Hub quiz import (Classic + New Quizzes), and read-only AI tools." />
+  <meta name="description" content="Canvas the way you know it, with your notes and cards beside it." />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#141210" />
   <link rel="icon" href="/polykit/favicon.ico" sizes="48x48" />
@@ -14,14 +14,14 @@
   <link rel="canonical" href="https://al-sayed1.github.io/polykit/addons/canvas.html" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Canvas LMS · PolyKit addon" />
-  <meta property="og:description" content="Connect any Canvas LMS site with a Canvas-native layout: course cards, modules, guarded submissions, What-If grades, offline files, Study Hub quiz import (Classic + New Quizzes), and read-only AI tools." />
+  <meta property="og:description" content="Canvas the way you know it, with your notes and cards beside it." />
   <meta property="og:image" content="https://al-sayed1.github.io/polykit/assets/img/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="../assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../assets/app/app.css?v=4f5ef859d2" />
-  <link rel="stylesheet" href="../assets/site.css?v=09c0dc69db" />
+  <link rel="stylesheet" href="../assets/site.css?v=bb80df05ae" />
 </head>
 <body class="is-addon">
 
@@ -50,47 +50,59 @@
     </div>
   </header>
 
-<main id="main" class="addon-page" data-addon-page="canvas" data-version="1.2.1" data-list="https://raw.githubusercontent.com/AL-Sayed1/polykit-canvas-addon/main/addons.json">
+<main id="main" class="addon-page" data-addon-page="canvas" data-version="1.4.0" data-list="https://raw.githubusercontent.com/AL-Sayed1/polykit-canvas-addon/main/addons.json">
   <div class="wrap">
     <a class="text-link addon-back" href="../addons.html"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg> All addons</a>
     <header class="addon-head">
       <img class="market-logo" src="../assets/addons/canvas.png" alt="" width="96" height="96" />
       <div class="addon-head-text">
         <h1 class="h-display">Canvas LMS</h1>
-        <p class="lead">Connect any Canvas LMS site with a Canvas-native layout: course cards, modules, guarded submissions, What-If grades, offline files, Study Hub quiz import (Classic + New Quizzes), and read-only AI tools.</p>
+        <p class="lead">Canvas the way you know it, with your notes and cards beside it.</p>
       </div>
       <div class="addon-get">
-        <a class="btn-pill btn-pill-primary" href="polykit://store/canvas">Open in PolyKit</a>
-        <a class="text-link" href="https://github.com/AL-Sayed1/polykit-canvas-addon/releases/download/canvas-v1.2.1/canvas.pkaddon" data-market-download>Download the file</a>
+        <a class="btn-pill btn-pill-primary" href="polykit://store/canvas" data-market-app>Open in PolyKit</a>
+        <a class="text-link" href="https://github.com/AL-Sayed1/polykit-canvas-addon/releases/download/canvas-v1.4.0/canvas.pkaddon" data-market-download>Download the file</a>
       </div>
+      <p class="addon-needs" data-market-needs role="status"><span>The button needs PolyKit 4.4.0 or newer on your computer.</span> <a class="text-link" href="../index.html#download">Get PolyKit</a></p>
     </header>
   </div>
-  
+  <div class="addon-shots" tabindex="0" role="group" aria-label="Pictures of Canvas LMS">
+      <figure><a href="../assets/addons/canvas-1.webp"><img src="../assets/addons/canvas-1.webp" alt="Your courses, and what is coming up" /></a><figcaption>Your courses, and what is coming up</figcaption></figure>
+      <figure><a href="../assets/addons/canvas-2.webp"><img src="../assets/addons/canvas-2.webp" alt="Modules, with what you have finished" /></a><figcaption>Modules, with what you have finished</figcaption></figure>
+      <figure><a href="../assets/addons/canvas-3.webp"><img src="../assets/addons/canvas-3.webp" alt="Try a score and see your grade move" loading="lazy" /></a><figcaption>Try a score and see your grade move</figcaption></figure>
+  </div>
   <div class="wrap">
     <div class="addon-cols">
       <div class="addon-main">
-        
-        <section><h2>What’s new <small data-market-version>1.2.1</small></h2>
-          <div class="addon-notes" data-market-notes><p>Its maker left no notes for this version.</p></div>
+        <section class="addon-about"><h2 class="sr-only">About Canvas LMS</h2><p>Course cards, modules, files and grades, laid out the way Canvas does it, so there is nothing new to learn.</p><p>Type a score you hope for and see what it does to your grade. Files open right in PolyKit, and deadlines land on Today.</p></section>
+        <section><h2>What’s new <small data-market-version>1.4.0 · Dec 29, 2026</small></h2>
+          <div class="addon-notes" data-market-notes><p># Canvas LMS 1.4.0</p>
+<p><strong>Your Canvas work is in PolyKit&#39;s new Tasks by itself.</strong></p>
+<h3>New</h3>
+<ul><li><strong>Plan It</strong> is on every assignment and quiz. Press it to choose the day you will do the work, add a checklist or a reminder. The work itself is already in Tasks and in the calendar, with its due date from Canvas.</li><li><strong>Nothing twice:</strong> an assignment is one task, and it follows Canvas when the date changes or you hand it in. Ticking a task off never hands anything in.</li><li><strong>One color per course,</strong> the same in Canvas, Tasks and the calendar.</li></ul>
+<h3>Better</h3>
+<ul><li><strong>To-dos as tasks:</strong> a Canvas to-do is one task, and one account never ticks off the other&#39;s. Two plain switches in Settings say whether your Canvas To-Do list and planner notes are in Tasks.</li><li><strong>Two computers, two accounts, never mixed:</strong> which account is signed in, your courses and your grades stay on their computer.</li><li><strong>Nothing to do:</strong> you stay signed in, and what was saved moves by itself.</li></ul>
+<p>Needs PolyKit 4.4.0.</p>
+<p>Happy studying!</p></div>
         </section>
       </div>
       <aside class="addon-side">
         <dl class="addon-facts">
           <div><dt>Category</dt><dd><a href="../addons.html?category=Courses">Courses</a></dd></div>
-          <div><dt>Size</dt><dd>608 KB</dd></div>
-          <div><dt>Works with</dt><dd>PolyKit 4.2.0 or newer</dd></div>
+          <div><dt>Size</dt><dd>610 KB</dd></div>
+          <div><dt>Works with</dt><dd>PolyKit 4.4.0 or newer</dd></div>
           <div><dt>Made by</dt><dd>PolyKit</dd></div>
         </dl>
-        <div class="addon-tags"><a href="../addons.html?tag=LMS">LMS</a></div>
-        <section><h2>What it can do</h2><ul class="addon-can" data-market-facts><li data-tone="strong"><b>Runs code in PolyKit’s background process</b><span>It can reach your files, the internet and other programs, as PolyKit itself can.</span></li><li data-tone="strong"><b>Runs in the PolyKit window</b><span>It can see your PolyKit data and do anything the window can, including installing other addons.</span></li><li><b>Adds tools for AI assistants</b><span>Assistants connected to PolyKit’s MCP server can use them.</span></li><li><b>Adds keyboard shortcuts</b><span>Open Canvas, Canvas: Dashboard, Canvas: To Do, Canvas: Grades, Canvas: Inbox, Canvas: previous tab and 1 more</span></li><li><b>Can send alerts</b><span>Canvas assignments, Canvas quizzes, Canvas announcements. Each has a switch in Settings.</span></li></ul></section>
+        <div class="addon-tags"><a href="../addons.html?tag=Assignments">Assignments</a><a href="../addons.html?tag=Deadlines">Deadlines</a><a href="../addons.html?tag=Offline%20files">Offline files</a><a href="../addons.html?tag=AI%20tools">AI tools</a></div>
+        <section><h2>What it can do</h2><ul class="addon-can" data-market-facts><li data-tone="strong"><b>Works in the background</b><span>It can reach your files, the internet and other programs, like PolyKit itself.</span></li><li data-tone="strong"><b>Works in the PolyKit window</b><span>It can see and change your notes, cards and tasks, and do anything else PolyKit can.</span></li><li><b>Adds tools for AI assistants</b><span>The assistants you connect to PolyKit can use them.</span></li><li><b>Adds keyboard shortcuts</b><span>Open Canvas, Canvas: Dashboard, Canvas: To Do, Canvas: Grades, Canvas: Inbox, Canvas: previous tab and 1 more</span></li><li><b>Can send alerts</b><span>Canvas assignments, Canvas quizzes, Canvas announcements. Each has a switch in Settings.</span></li></ul></section>
         <a target="_blank" rel="noopener" class="text-link" href="https://github.com/AL-Sayed1/polykit-canvas-addon">Source code <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></a>
       </aside>
     </div>
     <section class="addon-like"><h2>You might also like</h2><ul class="market-grid">
         <li class="market-card" data-market-addon="moodle">
           <a href="../addons/moodle.html">
-            <span class="market-pic"><img class="market-logo" src="../assets/addons/moodle.png" alt="" width="72" height="72" /></span>
-            <span class="market-row"><img class="market-logo" src="../assets/addons/moodle.png" alt="" width="48" height="48" /><span><b>Moodle</b><span>Connect any Moodle site for courses, assignments, grades, quizzes, offline files, Study Hub quiz imports, and read-only AI tools.</span></span></span>
+            <span class="market-pic"><img src="../assets/addons/moodle-1.webp" alt="" loading="lazy" /></span>
+            <span class="market-row"><img class="market-logo" src="../assets/addons/moodle.png" alt="" width="48" height="48" /><span><b>Moodle</b><span>Your Moodle courses, deadlines and grades, inside PolyKit.</span></span></span>
           </a>
         </li>
       </ul></section>
@@ -116,6 +128,6 @@
     </div>
   </footer>
   <script src="../assets/site.js?v=1291a4545f" defer></script>
-  <script src="../assets/addons.js?v=d68ed65c2b" defer></script>
+  <script src="../assets/addons.js?v=02c5814769" defer></script>
 </body>
 </html>
