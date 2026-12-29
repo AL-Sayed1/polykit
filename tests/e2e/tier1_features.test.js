@@ -1048,7 +1048,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
         });
         assert.equal(smoke.exitCode, 0, smoke.stderr);
         assert.equal(smoke.report.customResult.pages.includes('moodle'), false);
-        assert.match(smoke.report.customResult.text, /Connect your LMS/);
+        assert.match(smoke.report.customResult.text, /Bring your courses in/);
       } finally {
         env.cleanup();
       }

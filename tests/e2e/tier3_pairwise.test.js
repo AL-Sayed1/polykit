@@ -2354,7 +2354,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         await wait(900);
         return { ...out, daily: [shown(), el('study-deck-title').textContent] };
       `);
-      assert.match(r.none.text, /^No upcoming exams or quizzes ?Exam tasks and connected LMS deadlines appear here\. ?\+ Add Exam Task$/);
+      assert.match(r.none.text, /^No upcoming exams or quizzes ?Exam tasks and course deadlines appear here\. ?\+ Add Exam Task$/);
       assert.ok(Math.abs(r.none.level) <= 2, `the empty radar ends ${r.none.level}px from the column beside it`);
       assert.deepEqual(r.none.sheet, [true, true]);
       assert.match(r.mastery, /^0% IT6011 ?0 due · 1 new ?Study Net deck 0%/);
