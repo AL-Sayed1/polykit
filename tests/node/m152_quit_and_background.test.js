@@ -280,12 +280,11 @@ test('Windows: a second start, the installer and signing out reach the PolyKit i
 });
 
 test('Windows: the first close to the tray says that PolyKit is still running, and only that one', () => withApp({ platform: 'win32' }, ({ harness, win }) => {
-  const told = [];
-  harness.electronMock.Tray.prototype.displayBalloon = (balloon) => told.push(balloon.title);
   win.close();
   win.show();
   win.close();
-  assert.deepEqual(told, ['PolyKit is still running']);
+  assert.equal(harness.notifications.length, 1);
+  assert.match(JSON.stringify(harness.notifications[0]), /PolyKit is still running/);
 }));
 
 test('Windows: PolyKit turned off in the startup apps of Windows stays off until it is turned on in PolyKit', () => {
@@ -345,7 +344,7 @@ test('a page whose process died in the background is loaded again, but not over 
 test('reminders are sent without anyone touching their settings, and a change to those is kept', async (t) => {
   // Until now the alerts had no settings at start: none was sent, and a change lasted only until PolyKit closed.
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-  await withApp({ platform: 'win32', config: { notifier: undefined } }, async ({ harness, win }) => {
+  await withApp({ platform: 'win32', config: { notifier: undefined, told_background: true } }, async ({ harness, win }) => {
     const two = (n) => String(n).padStart(2, '0');
     const due = new Date(Date.now() + 2 * 3600000);
     const dueDate = `${due.getFullYear()}-${two(due.getMonth() + 1)}-${two(due.getDate())}`;

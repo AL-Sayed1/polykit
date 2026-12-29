@@ -70,7 +70,7 @@ switch ($What) {
   }
   'tray' {
     $icon = Tray-Icon
-    if (-not $icon) { 'no icon'; $root.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "$($_.Current.ClassName) | $($_.Current.Name)" }; break }
+    if (-not $icon) { 'no icon'; Find-Named ([Windows.Automation.AutomationElement]::FromHandle([Desk]::FindWindow('TopLevelWindowForOverflowXamlIsland', [NullString]::Value))) '*' | ForEach-Object { "$($_.Current.ClassName) | $($_.Current.AutomationId) | [$($_.Current.Name)] | $($_.Current.BoundingRectangle)" }; break }
     "icon: $($icon.Current.Name)"
     if ($Value -eq 'open') { Click-On $icon $false }
     if ($Value -eq 'menu' -or $Value -eq 'quit') { Click-On $icon $true; Start-Sleep -Milliseconds 1200 }

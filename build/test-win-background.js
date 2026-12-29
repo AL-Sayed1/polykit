@@ -201,10 +201,11 @@ const scenarios = {
     ps(`Set-ItemProperty 'Registry::${APPROVED_KEY}' -Name '${name}' -Type Binary -Value ([byte[]](3,0,0,0,1,2,3,4,5,6,7,8))`);
     await open({ keep: true });
     await sleep(1500);
-    assert.equal(ps(`(Get-ItemProperty 'Registry::${APPROVED_KEY}').'${name}'[0]`), '3', 'PolyKit does not turn it on again');
+    const offInWindows = () => ps(`$v = (Get-ItemProperty 'Registry::${APPROVED_KEY}').'${name}'; if ($v) { $v[0] % 2 -eq 1 } else { $false }`) === 'True'; // odd is off
+    assert.equal(offInWindows(), true, 'PolyKit does not turn it on again');
     assert.equal((await inPolyKit('window.polykit.settings.getAutostart()')).enabled, false, 'and its Settings show that');
     await inPolyKit('window.polykit.settings.setAutostart(true)');
-    assert.equal(ps(`(Get-ItemProperty 'Registry::${APPROVED_KEY}').'${name}'[0]`), '2', 'until the person turns it on there');
+    assert.equal(offInWindows(), false, 'until the person turns it on there');
     await inPolyKit('window.polykit.settings.setAutostart(false)');
   },
 

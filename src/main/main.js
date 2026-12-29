@@ -455,7 +455,7 @@ function handleTopbarAction(action, payload) {
   }
 }
 
-const { ensureWindowsTray, refreshWindowsTray, destroyWindowsTray, tellInBackground } = createTray({
+const { ensureWindowsTray, refreshWindowsTray, destroyWindowsTray } = createTray({
   app,
   Tray,
   Menu,
@@ -604,8 +604,8 @@ function createWindow({ hidden = false } = {}) {
       } catch {}
       if (!isQuitting && !hideAfterFullScreen) shownWatch.hide();
       if (process.platform === 'win32' && !cfg.told_background) {
-        store.saveConfig({ told_background: true });
-        tellInBackground();
+        store.saveConfig({ told_background: true }); // said once
+        showNativeNotification('PolyKit is still running', 'Its icon is by the clock, maybe under the arrow. Click it to open PolyKit, or right-click it to quit. You can turn this off in Settings.');
       }
       if (cfg.mcp?.enabled !== false && !mcpRuntime.running && !mcp.isSyncInFlight()) {
         syncEmbeddedMcpServer().catch(() => {});

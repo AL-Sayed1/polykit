@@ -79,7 +79,6 @@ function createTray({
       windowsTray.setToolTip?.('PolyKit');
       windowsTray.on?.('click', () => focusMainWindow());
       windowsTray.on?.('double-click', () => focusMainWindow());
-      windowsTray.on?.('balloon-click', () => focusMainWindow());
       refreshWindowsTray();
     } catch {
       windowsTray = null;
@@ -87,16 +86,7 @@ function createTray({
     return windowsTray;
   }
 
-  /** Said once, the first time closing the window leaves PolyKit running. */
-  function tellInBackground() {
-    windowsTray?.displayBalloon?.({
-      iconType: 'none',
-      title: 'PolyKit is still running',
-      content: 'Its icon is by the clock, maybe under the arrow. Click it to open PolyKit, or right-click it to quit. You can turn this off in Settings.',
-    });
-  }
-
-  return { ensureWindowsTray, refreshWindowsTray, destroyWindowsTray, tellInBackground };
+  return { ensureWindowsTray, refreshWindowsTray, destroyWindowsTray };
 }
 
 module.exports = { createTray, shouldMinimizeToTrayOnClose, endsWithLastWindow };
