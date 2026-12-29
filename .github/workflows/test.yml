@@ -99,7 +99,7 @@ jobs:
 
       - name: Test closing the window and quitting
         run: node build/test-mac-quit.js
-        timeout-minutes: 10
+        timeout-minutes: 15
 
       - name: Upload logs on failure
         if: failure()

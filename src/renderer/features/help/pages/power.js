@@ -366,12 +366,12 @@
         ['showme', 'settings-theme', 'Show me the theme choices'],
         ['table', ['Setting', 'What it does'], [
           ['**Start PolyKit Automatically**', 'Opens PolyKit when you log in. Off on a new computer: Today asks once whether you want it.'],
-          ['**Keep Running in Background**', '{os:Closing the window keeps PolyKit in the system tray.|Closing the window keeps PolyKit running, with its icon in the Dock.} Timers, notifications and the AI server keep working until you {os:pick **Quit PolyKit** in the tray menu|quit PolyKit, from its menu or its Dock icon}. On by default.'],
+          ['**Keep Running in Background**', '{os:Closing the window keeps PolyKit in the system tray.|Closing the window keeps PolyKit running, with its icon in the Dock.} Timers, notifications and the AI server keep working, {os:until you pick **Quit PolyKit** in the tray menu|also after ⌘Q, until you stop PolyKit as [[navigating#outside|Beyond the window]] shows}. On by default.'],
           ['**Menu Bar Item**', '{os:Only on macOS.|Shows PolyKit and your next class or deadline in the menu bar.}'],
           ['**Open PolyKit To**', 'The page you see at start-up: Today, another page, or the one you left open.'],
           ['**Start Hidden at Login**', 'Starts without opening the window. Shown when automatic start and background running are both on.'],
         ]],
-        ['tip', 'Turning off **Keep Running in Background** means closing the window quits PolyKit, so reminders and connected AI apps stop too.'],
+        ['tip', 'Turning off **Keep Running in Background** means closing the window {os:|or pressing ⌘Q }ends PolyKit, so reminders and connected AI apps stop too.'],
       ] },
       { id: 'notifications', title: 'Notifications', blocks: [
         ['p', 'Switch alerts on and press {ui:Send Test Alert} to check they reach you. Then choose what you hear about:'],

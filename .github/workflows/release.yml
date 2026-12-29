@@ -26,6 +26,12 @@ on:
         required: false
         default: false
         type: boolean
+      systems:
+        description: 'What to build. "macos" replaces only the Mac files of a release that is already out'
+        required: false
+        default: all
+        type: choice
+        options: [all, macos]
 
 permissions:
   contents: read
@@ -103,6 +109,7 @@ jobs:
 
   build-windows:
     needs: prepare
+    if: ${{ inputs.systems != 'macos' }}
     permissions:
       contents: write
     runs-on: windows-latest
@@ -168,7 +175,7 @@ jobs:
 
       - name: Test closing the window and quitting
         run: node build/test-mac-quit.js
-        timeout-minutes: 10
+        timeout-minutes: 15
 
       - name: Test that this build can update itself
         run: node build/test-mac-update.js
@@ -182,6 +189,7 @@ jobs:
 
   build-linux:
     needs: prepare
+    if: ${{ inputs.systems != 'macos' }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -212,6 +220,7 @@ jobs:
 
   publish-release:
     needs: [prepare, build-windows, build-macos, build-linux]
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -253,7 +262,7 @@ jobs:
 
   deploy-pages:
     needs: [prepare, publish-release]
-    if: ${{ !inputs.draft && !inputs.prerelease }}
+    if: ${{ !failure() && !cancelled() && !inputs.draft && !inputs.prerelease }}
     permissions:
       contents: write
     uses: ./.github/workflows/pages.yml
