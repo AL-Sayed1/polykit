@@ -549,7 +549,7 @@ PolyKit uses zero frontend build tools or frameworks — pure semantic HTML (`sr
 
 ### Playbook 4: Add a UI View or Modal Sheet
 1. Add semantic markup cleanly inside `#view-<id>` or `.sheet-backdrop` in `src/renderer/index.html` (avoid duplicate IDs or nested unclosed `</div>` blocks).
-2. Style with Warm Studio CSS variables (`--bg-surface`, `--text-primary`, `--border-hairline`, `--accent`) so both `[data-theme="dark"]` and `[data-theme="light"]` automatically pass WCAG AA contrast checks (tested automatically in E2E Tier 1!).
+2. Style with Warm Studio CSS variables (`--bg-surface`, `--text-primary`, `--border-hairline`, `--accent`) so both `[data-theme="dark"]` and `[data-theme="light"]` automatically pass WCAG AA contrast checks (tested automatically in E2E Tier 1!). A course's color is one of `--course-c0` to `--course-c5`; they are text colors too, so a changed one must stay readable on every card and on its own tint (`m156`).
 3. **New view:** add one entry to `src/shared/views.js` (id, title, accelerator, `workspaceTab`, Spotlight labels) and the matching `View` menu item in `src/main/topbar.js` (`m18` fails if they drift). Then make **one** `appCtx.views.registerView({ id, onShow, onHide, lazyLoad })` call from the view's feature file (`src/renderer/features/<id>.js`, loaded between `<!-- features:begin/end -->`). Toolbar title, nav toggling, Ctrl/Cmd+N cycling and Spotlight commands follow automatically. Timers that must stop when hidden go in `VIEW_REGISTRY.timerScope(id)`.
 4. **Inside Study Hub** (PolyNotebooks and its sections) add markup to `features/notebook/markup.js`, not `index.html`, which is at its line ceiling (`m20`).
    Modal `Escape` closing still lives in the global keydown router (`features/spotlight.js`).

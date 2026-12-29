@@ -229,12 +229,15 @@
   --badge-danger-bg: #C43E28;
   --badge-danger-fg: #FFFFFF;
 
-  --course-c0: #E5983B;
+  --course-c0: #E8A43C;
   --course-c1: #5EC0C8;
-  --course-c2: #F0785E;
-  --course-c3: #75BC86;
-  --course-c4: #BC98DB;
-  --course-c5: #DBA072;
+  --course-c2: #F58C78;
+  --course-c3: #79BE8A;
+  --course-c4: #C2A0DE;
+  --course-c5: #D9A583;
+  /* A course has one of six colors. Addon pages may ask for eight, so the last two repeat two of them, in every theme. */
+  --course-c6: var(--course-c2);
+  --course-c7: var(--course-c0);
   --course-c0-bg: rgba(224, 145, 50, 0.16);
   --course-c1-bg: rgba(88, 178, 186, 0.16);
   --course-c2-bg: rgba(223, 100, 73, 0.16);
@@ -339,18 +342,18 @@
   --badge-danger-bg: #B53A23;
   --badge-danger-fg: #FFFFFF;
 
-  --course-c0: #9A520B;
-  --course-c1: #18646C;
-  --course-c2: #A8351F;
-  --course-c3: #28623B;
+  --course-c0: #7D4A02;
+  --course-c1: #175E65;
+  --course-c2: #9E2A20;
+  --course-c3: #27603A;
   --course-c4: #694091;
-  --course-c5: #874B1B;
-  --course-c0-bg: rgba(154, 82, 11, 0.13);
-  --course-c1-bg: rgba(24, 100, 108, 0.13);
-  --course-c2-bg: rgba(168, 53, 31, 0.13);
-  --course-c3-bg: rgba(40, 98, 59, 0.13);
+  --course-c5: #784838;
+  --course-c0-bg: rgba(125, 74, 2, 0.13);
+  --course-c1-bg: rgba(23, 94, 101, 0.13);
+  --course-c2-bg: rgba(158, 42, 32, 0.13);
+  --course-c3-bg: rgba(39, 96, 58, 0.13);
   --course-c4-bg: rgba(105, 64, 145, 0.13);
-  --course-c5-bg: rgba(135, 75, 27, 0.13);
+  --course-c5-bg: rgba(120, 72, 56, 0.13);
 
   --code-bg: #FFFDF9;
   --code-gutter: #74675A;
