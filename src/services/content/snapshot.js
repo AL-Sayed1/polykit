@@ -2,11 +2,13 @@
 
 // A copy of the person's content (notes, decks, review history, tasks; no settings, sign-ins or addons), made as an
 // ordinary .pkbackup that Settings → Import opens. Taken before each addon's first change of the day, in
-// <data>/backups/auto/ (the newest 5 of each addon are kept), and by api.backup.create().
+// <data>/backups/auto/ (the newest 5 of each addon are kept), with Today and the timetable, and by api.backup.create().
 const fs = require('fs');
 const path = require('path');
 const backups = require('../backupService');
 
+// Everything the content API can change: Today is a folder, and the timetable is in shared_data.json.
+const BEFORE_WRITE_ITEMS = [...backups.CONTENT_ITEMS, 'dashboard', 'shared_data.json'];
 const KEEP = 5;
 const KEEP_UPDATES = 2;
 // Everything an update could change. Card pictures and addons stay as they are, so they are left out.
@@ -16,9 +18,9 @@ function createContentSnapshot({ dataDir, appVersion = '', log = null, now = () 
   const done = new Set();
   let queue = Promise.resolve();
 
-  const write = async (file) => {
+  const write = async (file, items = backups.CONTENT_ITEMS) => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    await backups.exportBackup({ dataDir, file, appVersion, items: backups.CONTENT_ITEMS });
+    await backups.exportBackup({ dataDir, file, appVersion, items });
   };
 
   function prune(dir, addonId) {
@@ -37,7 +39,7 @@ function createContentSnapshot({ dataDir, appVersion = '', log = null, now = () 
       const dir = path.join(dataDir, 'backups', 'auto');
       const file = path.join(dir, `${day}-before-${addonId}.pkbackup`);
       if (fs.existsSync(file)) return;
-      await write(file);
+      await write(file, BEFORE_WRITE_ITEMS);
       prune(dir, addonId);
     }).catch((err) => {
       done.delete(key); // try again at the next change

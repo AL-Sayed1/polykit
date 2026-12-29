@@ -279,7 +279,7 @@
     renderDashboard();
     pushTopbarSummary();
     if (state.view === 'calendar') renderCalendarView();
-    if (state.view === 'settings') loadSettingsView();
+    pkRoot.PolyKitSettingsTimetable?.refresh();
   });
 
   async function syncAllPortals(force = false, { reason = 'auto' } = {}) {

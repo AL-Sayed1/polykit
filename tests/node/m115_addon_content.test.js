@@ -154,12 +154,20 @@ test('a snapshot is kept before an addon\'s first change, and an offered backup 
   const dataDir = tmp('backup');
   const { content, tasks } = platform(dataDir);
   tasks.createTodo({ title: 'Before' });
+  fs.mkdirSync(path.join(dataDir, 'dashboard', 'notes'), { recursive: true });
+  fs.writeFileSync(path.join(dataDir, 'dashboard', 'notes', 'a.md'), 'Sticky');
+  fs.writeFileSync(path.join(dataDir, 'shared_data.json'), '{}');
   const api = content.apiFor('demo', []);
   await api.tasks.create({ title: 'One' });
   await api.tasks.create({ title: 'Two' });
   const auto = fs.readdirSync(path.join(dataDir, 'backups', 'auto'));
   assert.equal(auto.length, 1);
   assert.match(auto[0], /before-demo\.pkbackup$/);
+  // Everything an addon can change is in it, Today and the timetable too.
+  const kept = await backups.stageImport({ dataDir, file: path.join(dataDir, 'backups', 'auto', auto[0]) });
+  assert.equal(kept.tasks, 1);
+  for (const name of ['dashboard/notes/a.md', 'shared_data.json']) assert.ok(fs.existsSync(path.join(dataDir, '.import-staging', name)), name);
+  backups.discardImport({ dataDir });
 
   // A file with addons and settings in it offers only the content.
   fs.writeFileSync(path.join(dataDir, 'config.json'), '{}');

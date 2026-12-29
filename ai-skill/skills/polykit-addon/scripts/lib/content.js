@@ -353,6 +353,7 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
     },
   };
 
+  const isoDate = (value) => (Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null);
   const sameJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const progress = {
     read(deckId) {
@@ -375,7 +376,7 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
         if (sameJson(was, fsrs) && (!stats || sameJson(card.stats, stats))) continue;
         if (fsrs) card.fsrs = fsrs;
         else delete card.fsrs;
-        if (stats) card.stats = clone(stats);
+        if (stats) card.stats = { ...clone(stats), lastReviewedAt: isoDate(stats.lastReviewedAt) };
         updated += 1;
       }
       if (updated) record('progress', 'updated', String(deckId), { deckId: String(deckId) });

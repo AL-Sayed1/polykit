@@ -3,6 +3,7 @@
 // Study progress on its own: how far each card of a deck is, read and set without touching what the cards say.
 // Mixed into StudyDeckStore. Progress never changes a card's revision, so it has its own change record.
 const { cardProgress } = require('../../shared/cardProgress');
+const { keptDate } = require('../content/keep');
 
 const FSRS_FIELDS = ['due', 'stability', 'difficulty', 'elapsed_days', 'scheduled_days', 'learning_steps', 'reps', 'lapses', 'state', 'last_review'];
 const same = (a, b) => FSRS_FIELDS.every((key) => (a?.[key] ?? null) === (b?.[key] ?? null));
@@ -41,7 +42,7 @@ module.exports = ({ newProgress }) => ({
       let changed = fsrs ? !same(card.fsrs, fsrs) : Boolean(studied);
       if (changed) card.fsrs = fsrs || newProgress();
       if (stats && typeof stats === 'object') {
-        const next = { reviews: count(stats.reviews), easyCount: count(stats.easyCount), lastReviewedAt: typeof stats.lastReviewedAt === 'string' ? stats.lastReviewedAt : null };
+        const next = { reviews: count(stats.reviews), easyCount: count(stats.easyCount), lastReviewedAt: keptDate(stats.lastReviewedAt) || null };
         if (JSON.stringify({ ...card.stats, ...next }) !== JSON.stringify(card.stats || {})) {
           card.stats = { ...card.stats, ...next };
           changed = true;

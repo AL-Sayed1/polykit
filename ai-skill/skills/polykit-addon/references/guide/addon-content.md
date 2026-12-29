@@ -116,7 +116,7 @@ api.cards.beforeSave({ types: ['flashcard'] }, (card) => {
 <a id="backups"></a>
 ## Backups
 
-Before an addon's first change of the day, PolyKit keeps a copy of notes, decks and tasks in its data folder under `backups/auto`, newest five. The person restores one from Settings → Data like any backup.
+Before an addon's first change of the day, PolyKit keeps a copy of notes, decks, tasks, Today and the timetable in its data folder under `backups/auto`, newest five. The person restores one from Settings → Data like any backup.
 
 `api.backup.create()` writes such a content-only backup (no passwords or sign-ins) into your `api.dataDir`, so your addon can put it where you sync. `api.backup.stage(file)` opens PolyKit's restore sheet for a file in `api.dataDir`: the person decides, and it applies at the next start.
 

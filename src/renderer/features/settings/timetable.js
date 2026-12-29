@@ -282,7 +282,7 @@
       q('instructor').focus();
     });
     q('delete').addEventListener('click', async () => {
-      const index = d.index;
+      const index = dialogRow();
       closeDialog();
       if (index >= 0) await removeClass(index);
     });
@@ -364,6 +364,12 @@
     dialog.q('add-instructor').classList.toggle('hidden', on);
   }
 
+  /** Where the class in the dialog is now, or -1. The list can change under the dialog when an addon brings in another. */
+  function dialogRow() {
+    const { id } = dialog.draft;
+    return id ? rows.findIndex((r) => r.id === id) : dialog.index;
+  }
+
   function openDialog(index) {
     if (!CS()) return;
     dialog ||= buildDialog();
@@ -417,7 +423,8 @@
     }
     const next = clone(rows);
     const label = draft.title || draft.code;
-    if (dialog.index >= 0) next[dialog.index] = draft;
+    const at = dialogRow();
+    if (at >= 0) next[at] = draft;
     else next.push(draft);
     const ok = await persist(next, dialog.index >= 0 ? `Saved ${label}` : `Added ${label}`);
     if (ok) closeDialog();
@@ -519,6 +526,11 @@
   }
 
   pkRoot.PolyKitSettingsTimetable = {
+    /** The timetable changed outside this window: the card and an open list show it. A class being typed in stays. */
+    refresh() {
+      load();
+      draw();
+    },
     attach(ctx) {
       appCtx = ctx;
       // Today's ••• menu opens the list right where you are, without a trip to Settings.
