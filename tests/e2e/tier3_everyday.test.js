@@ -4,6 +4,7 @@
 // repeats and has steps, a picture in an answer, and the one question about opening PolyKit at sign-in.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const { describe } = require('node:test');
 const { it } = require('./helpers/shard');
 const { createHermeticEnv, runElectronSmoke, stageAddon } = require('./helpers/testEnv');
@@ -332,5 +333,40 @@ describe('Tier 3: everyday setup', () => {
     assert.match(r.says, /once a course addon brings your courses in[\s\S]*Browse Course Addons/);
     delete r.says;
     assert.deepEqual(r, { first: 0, came: true, asked: false, left: true, waits: 0, added: true, stays: 3 });
+  });
+
+  it('T3-ED-10: Up Next goes on to the class after once one has begun', async () => {
+    const r = await inApp(`
+      await go('dashboard');
+      const box = () => [q('.spotlight-title').textContent, q('#spotlight-countdown-digits').textContent.slice(0, 2)];
+      await until(() => q('#spotlight-countdown-digits'));
+      await until(() => !q('#btn-sync-all').classList.contains('is-syncing'));
+      await sleep(4500); // the page is drawn again once it is sure that no addon brings courses (courseCards.js)
+      out.before = box();
+      // Half an hour and a minute later, by the clock.
+      const Now = Date;
+      const later = 31 * 60000 + 1000;
+      window.Date = class extends Now {
+        constructor(...given) { if (given.length) super(...given); else super(Now.now() + later); }
+        static now() { return Now.now() + later; }
+      };
+      await until(() => box()[0] !== out.before[0]);
+      out.after = box();
+      window.Date = Now;`, {
+      prepare: (env) => {
+        const at = (minutes) => {
+          const d = new Date(Date.now() + minutes * 60000);
+          return `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+        };
+        const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+        const course = (id, title, from) => ({ id, subject: 'IT', courseNumber: id, title, instructor: '', meetings: [{ days, beginTime: at(from), endTime: at(from + 20), building: '', room: '' }] });
+        env.seedSharedData({ schedule: { term: 'Semester 1', courses: [course('101', 'First', 30), course('102', 'Second', 95)] } });
+        fs.mkdirSync(path.join(env.dataDir, 'dashboard'), { recursive: true });
+        fs.writeFileSync(path.join(env.dataDir, 'dashboard', 'layout.json'), JSON.stringify({
+          version: 2, breakpoints: { lg: [{ i: 'spotlight-hero', widget: 'spotlight-hero', x: 0, y: 0, w: 12, h: 3 }] }, customWidgets: [], exact: true,
+        }));
+      },
+    });
+    assert.deepEqual(r, { before: ['First', '00'], after: ['Second', '01'] });
   });
 });

@@ -165,11 +165,18 @@
     }
   }
 
+  let lookedAt = 0; // the minute in which it last looked for what comes after a class that has begun
   function tickSpotlightHeroCountdown() {
     const el = $('spotlight-countdown-digits');
-    if (el && FEAT.dataLoaders.countdownTargetMs) {
-      el.textContent = formatCountdownMs(FEAT.dataLoaders.countdownTargetMs - Date.now());
+    const target = FEAT.dataLoaders.countdownTargetMs;
+    if (!el || !target) return;
+    const minute = Math.floor(Date.now() / 60000);
+    if (target <= Date.now() && minute !== lookedAt && lastData) {
+      lookedAt = minute;
+      updateSpotlightHeroWidget(lastData);
+      return;
     }
+    el.textContent = formatCountdownMs(target - Date.now());
   }
 
   function startSpotlightHeroTick(w) {
