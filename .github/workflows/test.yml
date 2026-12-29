@@ -2,7 +2,7 @@ name: Test
 
 on:
   push:
-    branches: [main, 'v[0-9]*', today-rework] # also the branch of the next version
+    branches: [main, 'v[0-9]*'] # also the branch of the next version
   pull_request:
     branches: [main]
 
