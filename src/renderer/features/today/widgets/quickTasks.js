@@ -23,9 +23,6 @@
     const open = tasks().model.all().filter((t) => !t.completed);
     const next = Plan.sections(open).flatMap((s) => s.tasks);
     const active = next.slice(0, SHOWN);
-    const card = box.closest('.card');
-    card?.toggleAttribute('data-pk-empty', !active.length);
-    card?.setAttribute('data-pk-rows', String(Math.max(4, active.length + 3)));
     if (!active.length) {
       box.innerHTML = '<p class="pk-dash-none">Nothing to do right now.</p>';
       return;

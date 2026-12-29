@@ -243,4 +243,23 @@ describe('Tier 3: everyday setup', () => {
     { prepare: (env) => fs.writeFileSync(`${env.dataDir}/companion.json`, JSON.stringify(kip)) });
     assert.deepEqual(out, { dressed: true, invite: true, tip: true, newLook: true, changed: true });
   });
+
+  it('T3-ED-07: a card on Today keeps the size it was given, with and without something in it', async () => {
+    const r = await inApp(`
+      await go('dashboard');
+      const rows = () => ['timetable', 'quick-tasks'].map((id) => q('.pk-bento-cell[data-widget="' + id + '"]').style.gridRow.split('span ')[1]).join();
+      const box = () => q('#dash-weekly-courses');
+      await until(() => q('.pk-tt-empty'));
+      out.empty = [rows(), all('.pk-tt-blank span').length > 4, box().scrollHeight <= box().clientHeight];
+      window.PolyKitSettingsTimetable.openClass();
+      await until(() => shown(q('[data-tt="save"]')));
+      type(q('[data-tt="code"]'), 'BIO 101');
+      all('.pk-tt-meeting .pk-tt-day')[0].click();
+      const times = all('.pk-tt-meeting input');
+      type(times[0], '09:00'); type(times[1], '10:30');
+      q('[data-tt="save"]').click();
+      await until(() => q('#dash-weekly-courses .uni-tt-block'));
+      out.filled = rows();`);
+    assert.deepEqual(r, { empty: ['13,13', true, true], filled: '13,13' });
+  });
 });

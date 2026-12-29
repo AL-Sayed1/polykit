@@ -137,14 +137,10 @@
     return entry.root.classList.contains('hidden');
   }
 
-  /** What to draw: cards with nothing to show give up their space, and a row with an empty card gets shorter. */
+  /** What to draw: hidden cards give up their space. Every other card has the size it was given, also an empty one. */
   function visibleItems(items) {
     const drawn = Grid.withoutHidden(items.filter((it) => cells.has(it.i)), (it) => isEmpty(cells.get(it.i)));
-    const needOf = (it) => {
-      const { pkRows, pkEmpty } = cells.get(it.i).root.dataset;
-      return pkRows ? { rows: Number(pkRows), empty: pkEmpty !== undefined } : null;
-    };
-    return Grid.compact(Grid.shrinkEmpty(drawn, needOf), Grid.COLS[bp]);
+    return Grid.compact(drawn, Grid.COLS[bp]);
   }
 
   const reducedMotion = () => pkRoot.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -192,7 +188,7 @@
     cell.appendChild(root);
     gridEl.appendChild(cell);
     const observer = new MutationObserver(scheduleRelayout);
-    observer.observe(root, { attributes: true, attributeFilter: ['class', 'data-pk-rows', 'data-pk-empty'] });
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
     const entry = { cell, root, item, observer, configKey: JSON.stringify(configOf(item)) };
     cells.set(item.i, entry);
     if (spec.multiple) registry.mount(spec.id, root, { instanceId: item.i, config: configOf(item) });
