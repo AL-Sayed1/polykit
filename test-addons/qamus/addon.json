@@ -1,4 +1,5 @@
 {
+  "$schema": "./.pkaddon/manifest.schema.json",
   "id": "qamus",
   "name": "قاموس",
   "version": "0.1.0",

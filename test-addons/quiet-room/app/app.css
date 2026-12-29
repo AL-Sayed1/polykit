@@ -1,5 +1,4 @@
-.quiet-room { position: fixed; z-index: 9000; width: 260px; display: grid; gap: 12px; padding: 14px; border-radius: var(--radius-lg); background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-lg); font-size: 13px; }
-.quiet-room.hidden { display: none; }
+.quiet-room { width: 240px; display: grid; gap: 12px; font-size: 13px; }
 .quiet-room-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .quiet-room label { display: flex; align-items: center; gap: 10px; }
 .quiet-room input[type=range] { flex: 1; accent-color: var(--accent); }

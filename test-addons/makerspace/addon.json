@@ -1,4 +1,5 @@
 {
+  "$schema": "./.pkaddon/manifest.schema.json",
   "id": "makerspace",
   "name": "Makerspace Booking",
   "version": "0.1.0",

@@ -1,4 +1,5 @@
 {
+  "$schema": "./.pkaddon/manifest.schema.json",
   "id": "quiet-room",
   "name": "Quiet Room",
   "version": "0.1.0",

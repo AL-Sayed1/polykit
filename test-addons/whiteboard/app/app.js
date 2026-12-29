@@ -1,7 +1,7 @@
 PolyKitAddons.register('whiteboard', async (api) => {
   const D = WhiteboardDraw;
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const TOOLS = { hand: ['Move', 'V'], pen: ['Pen', 'P'], box: ['Box', 'B'], arrow: ['Arrow', 'A'], note: ['Note', 'N'], rub: ['Rubber', 'E'] };
+  const TOOLS = { hand: 'Move', pen: 'Pen', box: 'Box', arrow: 'Arrow', note: 'Note', rub: 'Rubber' };
   let boards = []; let board = null; let items = []; let undone = []; let tool = 'pen'; let color = 'ink'; let view = { x: 0, y: 0, k: 1 }; let shown = false; let saving = null;
 
   const page = api.views.add({
@@ -9,7 +9,7 @@ PolyKitAddons.register('whiteboard', async (api) => {
     icon: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.5" width="12.4" height="9" rx="1.5"/><path d="M4.5 8.5c1.5-4 2.5 2 4-.5s2 .5 3 0M6 14l2-2.5 2 2.5"/></svg>',
     html: `<div class="whiteboard"><aside class="whiteboard-side"><button class="btn btn-primary btn-sm" data-new>New board</button><div data-role="boards"></div></aside>
       <div class="whiteboard-main"><canvas tabindex="0" aria-label="Board"></canvas>
-      <div class="whiteboard-tools" role="toolbar" aria-label="Tools">${Object.entries(TOOLS).map(([id, [l, k]]) => `<button class="btn btn-sm btn-ghost" data-tool="${id}" title="${l} (${k})">${l}</button>`).join('')}<span></span>${Object.entries(D.INK).map(([c, v]) => `<button class="whiteboard-ink" data-ink="${c}" style="background: var(${v})" aria-label="${c}"></button>`).join('')}<span></span><button class="btn btn-sm btn-ghost" data-do="undo">Undo</button><button class="btn btn-sm btn-ghost" data-do="redo">Redo</button><button class="btn btn-sm btn-ghost" data-do="picture">Save as picture</button><button class="btn btn-sm btn-ghost" data-do="note">Put in a note</button></div></div></div>`,
+      <div class="whiteboard-tools" role="toolbar" aria-label="Tools">${Object.entries(TOOLS).map(([id, l]) => `<button class="btn btn-sm btn-ghost" data-tool="${id}" title="${l} (${api.shortcuts.label(`tool-${id}`)})">${l}</button>`).join('')}<span></span>${Object.entries(D.INK).map(([c, v]) => `<button class="whiteboard-ink" data-ink="${c}" style="background: var(${v})" aria-label="${c}"></button>`).join('')}<span></span><button class="btn btn-sm btn-ghost" data-do="undo">Undo</button><button class="btn btn-sm btn-ghost" data-do="redo">Redo</button><button class="btn btn-sm btn-ghost" data-do="picture">Save as picture</button><button class="btn btn-sm btn-ghost" data-do="note">Put in a note</button></div></div></div>`,
     onShow: () => { shown = true; size(); }, onHide: () => { shown = false; },
   });
   const canvas = page.querySelector('canvas');
@@ -45,14 +45,11 @@ PolyKitAddons.register('whiteboard', async (api) => {
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (e.ctrlKey) { const r = canvas.getBoundingClientRect(); const k = Math.min(4, Math.max(0.2, view.k * (e.deltaY < 0 ? 1.1 : 0.9))); const x = e.clientX - r.left; const y = e.clientY - r.top; view.x = x - ((x - view.x) / view.k) * k; view.y = y - ((y - view.y) / view.k) * k; view.k = k; } else { view.x -= e.deltaX; view.y -= e.deltaY; } redraw(); }, { passive: false });
 
   // Asking for a line of text: confirm() has no field, and sheet() does not say what comes back from its html.
-  function askText() {
-    return new Promise((done) => {
-      const box = api.overlays.add('<form class="whiteboard-ask card"><input class="input" placeholder="What does the note say?" /><button class="btn btn-primary btn-sm">Add</button></form>');
-      const f = box.querySelector('form'); const i = f.querySelector('input'); i.focus();
-      const end = (v) => { box.remove(); done(v); };
-      f.addEventListener('submit', (e) => { e.preventDefault(); end(i.value.trim()); }); i.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); end(''); } });
-    });
-  }
+  const askText = () => api.ui.sheet({
+    title: 'Note',
+    html: '<input class="input whiteboard-ask" aria-label="What the note says" placeholder="What does the note say?" />',
+    buttons: [{ label: 'Cancel', value: null }, { label: 'Add', primary: true, value: () => document.querySelector('.whiteboard-ask').value.trim() || undefined }],
+  });
   const undo = () => { if (items.length) { undone.push(items[items.length - 1]); items = items.slice(0, -1); changed(); } };
   const redo = () => { if (undone.length) { items = [...items, undone.pop()]; changed(); } };
   const picture = async () => { const c = document.createElement('canvas'); const r = D.bounds(items); c.width = r.w * 2; c.height = r.h * 2; const k = c.getContext('2d'); k.fillStyle = D.css('--bg-canvas'); k.fillRect(0, 0, c.width, c.height); k.setTransform(2, 0, 0, 2, -r.x * 2, -r.y * 2); D.paint(k, items); return new Uint8Array(await (await new Promise((ok) => c.toBlob(ok, 'image/png'))).arrayBuffer()); };
@@ -66,13 +63,10 @@ PolyKitAddons.register('whiteboard', async (api) => {
     if (d.do === 'undo') undo(); if (d.do === 'redo') redo(); if (d.do === 'note' && board) toNote();
     if (d.do === 'picture' && board) api.invoke('picture', { title: title(), bytes: await picture() });
   });
-  // Plain keys can't be shortcuts in addon.json, so they never show in Settings or Help.
-  document.addEventListener('keydown', (e) => {
-    if (!shown || e.target.closest?.('input, textarea, [contenteditable]') || api.stage.isOpen()) return;
-    const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); (e.shiftKey ? redo : undo)(); }
-    if (!mod && !e.altKey) { const t = Object.keys(TOOLS).find((k) => TOOLS[k][1] === e.key.toUpperCase()); if (t) { tool = t; bar(); } }
-  });
+  // On this page only (addon.json: "when"), so plain keys are fine and people can change them in Settings.
+  api.shortcuts.on('undo', undo);
+  api.shortcuts.on('redo', redo);
+  for (const t of Object.keys(TOOLS)) api.shortcuts.on(`tool-${t}`, () => { tool = t; bar(); });
 
   api.content.addBlock({ lang: 'board', label: 'Whiteboard', template: 'the id of a board', render(el, source) {
     const id = source.trim(); el.innerHTML = '<canvas class="whiteboard-block" width="1200" height="600"></canvas><button class="btn btn-ghost btn-sm">Open the board</button>';

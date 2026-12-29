@@ -1,4 +1,5 @@
 {
+  "$schema": "./.pkaddon/manifest.schema.json",
   "id": "whiteboard",
   "name": "Whiteboard",
   "version": "0.1.0",
@@ -7,6 +8,15 @@
   "polykit": ">=4.4.0",
   "main": "main.js",
   "renderer": { "scripts": ["app/draw.js", "app/app.js"], "styles": ["app/app.css"] },
-  "shortcuts": [{ "name": "open", "label": "Open Whiteboard", "keys": "Mod+Alt+W", "view": "whiteboard" }],
+  "shortcuts": [{ "name": "open", "label": "Open Whiteboard", "keys": "Mod+Alt+W", "view": "whiteboard" },
+    { "name": "undo", "label": "Undo", "keys": "Mod+Z", "when": "whiteboard" },
+    { "name": "redo", "label": "Redo", "keys": "Mod+Shift+Z", "when": "whiteboard" },
+    { "name": "tool-hand", "label": "Move tool", "keys": "V", "when": "whiteboard" },
+    { "name": "tool-pen", "label": "Pen tool", "keys": "P", "when": "whiteboard" },
+    { "name": "tool-box", "label": "Box tool", "keys": "B", "when": "whiteboard" },
+    { "name": "tool-arrow", "label": "Arrow tool", "keys": "A", "when": "whiteboard" },
+    { "name": "tool-note", "label": "Note tool", "keys": "N", "when": "whiteboard" },
+    { "name": "tool-rub", "label": "Rubber tool", "keys": "E", "when": "whiteboard" }
+  ],
   "provides": [{ "name": "whiteboard.boards", "in": "app", "version": "1", "summary": "The person's boards: list, make, open and preview them.", "members": { "list()": "[{ id, title, updatedAt }]", "create(title)": "Makes a board and gives its id.", "open(id)": "Shows the board.", "preview(id, canvas)": "Draws a small picture of it into a canvas." } }]
 }

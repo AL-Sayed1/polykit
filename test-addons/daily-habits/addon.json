@@ -1,4 +1,5 @@
 {
+  "$schema": "./.pkaddon/manifest.schema.json",
   "id": "daily-habits",
   "name": "Daily Habits",
   "version": "0.1.0",

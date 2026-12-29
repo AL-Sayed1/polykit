@@ -1,4 +1,5 @@
 {
+  "$schema": "./.pkaddon/manifest.schema.json",
   "id": "crew-board",
   "name": "Crew Board",
   "version": "0.1.0",

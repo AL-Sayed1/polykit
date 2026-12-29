@@ -39,7 +39,7 @@ exports.activate = async (api) => {
     if (today !== lastDay) { lastDay = today; api.emit('changed', view()); }
     for (const h of state.habits) {
       if (!h.at || h.at > time || !isFor(h, now) || state.done[today]?.includes(h.id)) continue;
-      api.notify(h.name, `Time for it. ${streak(h, state.done)} days in a row so far.`, { category: 'nudge', once: `${h.id}:${today}` });
+      api.notify(h.name, `Time for it. ${streak(h, state.done)} days in a row so far.`, { category: 'nudge', once: `${h.id}:${today}`, onClick: () => api.emit('open') });
     }
   };
   timer = setInterval(look, 30000);

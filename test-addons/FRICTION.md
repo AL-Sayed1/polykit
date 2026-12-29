@@ -1,4 +1,8 @@
 # Friction log (as a stranger, guide and skill only)
+Written against the code before branch `addon-freedom`. That branch fixed: plain keys with `when`, the starter calendar's
+day, `layout` in ViewDef, alert clicks, pop-ups beside a word or button (`api.ui.popover`, `at`, `element`), `api.app.on`
+in the check, sound/canvas/selection/forms in the test tool, `ui.sheet`'s types, accounts that are no course site, the two
+toolbars, `addSource`'s rules, hourly sync, and two addons with the same id. The addons here already use the new calls.
 Kind: STOP (cannot), HACK (reached around), GUESS (guide silent), WRONG (guide/tool wrong), FINE
 ## Daily Habits
 - STOP single-letter keys on my own page are refused, even with `when` (N for new).
@@ -56,3 +60,10 @@ Kind: STOP (cannot), HACK (reached around), GUESS (guide silent), WRONG (guide/t
 - GUESS a capability can be taken back (other addon removed): `when` says it came, never that it went.
 ## Seen in the real app
 - WRONG BIG: with the makerspace's account registered, Today says "Sign in to see your courses. Your courses, deadlines, files and quizzes show up here once you do. [Connect Makerspace]", and the sidebar account card says "Makerspace not connected". Every account is taken for a learning platform.
+## Read in the code
+- WRONG three of the seven "surfaces" an addon can put buttons on are drawn nowhere: tasks.toolbar, dashboard.toolbar, course.header.actions. addAction accepts them and nothing shows, with no word.
+- WRONG notifier.addSource: its id has to be one of the manifest's notifications (else the addon doesn't start), which the reference doesn't say. It is asked every 15 to 45 minutes, so "15 minutes before" is missed most of the time.
+- WRONG "sync hooks run about hourly": only when an account is signed in or a timetable is there. A stranger's addon without either is never asked again after the start.
+- WRONG two addons whose page or card has the same id: the second addon doesn't start at all (its whole start is rolled back). pkaddon only warns.
+- Undocumented view options (layout, standalone, workspaceTab, role).
+- documents.open takes only an http(s) address of a "course file": an addon with its own PDF can't use the reader.

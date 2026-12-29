@@ -9,4 +9,3 @@
 .whiteboard-tools .is-on.btn { background: var(--accent-soft); color: var(--accent); }
 .whiteboard-ink { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bg-elevated); cursor: pointer; } .whiteboard-ink.is-on { box-shadow: 0 0 0 2px var(--accent); }
 .whiteboard-block { width: 100%; height: auto; border-radius: 10px; background: var(--bg-card-subtle); }
-.whiteboard-ask { position: fixed; z-index: 9000; top: 30%; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; box-shadow: var(--shadow-sheet); }

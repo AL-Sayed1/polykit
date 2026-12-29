@@ -104,6 +104,7 @@ PolyKitAddons.register('daily-habits', async (api) => {
 
   api.shortcuts.on('add', () => page.querySelector('[name=name]').focus());
   const take = (next) => { data = next; draw(); cards.forEach(drawCard); api.calendar.refresh(); };
+  api.on('open', () => api.views.show('daily-habits'));
   api.on('changed', take);
   take(await api.invoke('get'));
 });

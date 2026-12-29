@@ -30,33 +30,19 @@ PolyKitAddons.register('qamus', async (api) => {
   page.addEventListener('click', (e) => { const b = e.target.closest('[data-en]'); if (b) save(b); });
   api.invoke('size').then((k) => { page.querySelector('[data-role=size]').textContent = `${k.toLocaleString('ar')} كلمة`; });
 
-  // The little card beside a word. PolyKit has sheets, which cover the page, but nothing that sits beside something.
-  const layer = api.overlays.add('<div class="qamus-pop hidden" dir="rtl" lang="ar" role="dialog" aria-label="قاموس"></div>');
-  const pop = layer.querySelector('.qamus-pop') || layer;
-  const close = () => pop.classList.add('hidden');
-  async function show(text) {
+  // The little card under a word. `at` is where the word is: a selection action gets it, the shortcut asks the page.
+  async function show(text, at) {
     const word = String(text || '').trim().split(/\s+/)[0]?.replace(/[^\p{L}'-]/gu, '');
-    if (!word) return api.toast('ظلّل كلمة أولاً.');
-    // Where is the word? The action gives its text, not its place.
-    const sel = window.getSelection();
-    const box = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+    if (!word || !at) return api.toast('ظلّل كلمة أولاً.');
     const w = await api.invoke('exact', word);
-    pop.innerHTML = w ? `<bdi lang="en">${esc(w.en)}</bdi><b>${esc(w.ar)}</b><button class="btn btn-primary btn-xs" data-en="${esc(w.en)}" data-ar="${esc(w.ar)}">احفظها</button>`
-      : `<bdi lang="en">${esc(word)}</bdi><span>ليست في القاموس.</span>`;
-    pop.classList.remove('hidden');
-    const at = box && box.width ? box : { left: innerWidth / 2, bottom: innerHeight / 3, top: innerHeight / 3, width: 0 };
-    const r = pop.getBoundingClientRect();
-    pop.style.left = `${Math.max(8, Math.min(innerWidth - r.width - 8, at.left + at.width / 2 - r.width / 2))}px`;
-    pop.style.top = `${at.bottom + r.height + 16 > innerHeight ? at.top - r.height - 8 : at.bottom + 8}px`;
+    const panel = api.ui.popover({ anchor: at, label: 'قاموس', html: `<div class="qamus-pop" dir="rtl" lang="ar">${w ? `<bdi lang="en">${esc(w.en)}</bdi><b>${esc(w.ar)}</b><button class="btn btn-primary btn-xs" data-en="${esc(w.en)}" data-ar="${esc(w.ar)}">احفظها</button>`
+      : `<bdi lang="en">${esc(word)}</bdi><span>ليست في القاموس.</span>`}</div>` });
+    panel?.root.querySelector('[data-en]')?.addEventListener('click', async (e) => { await save(e.currentTarget); panel.close(); });
   }
-  pop.addEventListener('click', async (e) => { const b = e.target.closest('[data-en]'); if (b) { await save(b); close(); } });
-  document.addEventListener('pointerdown', (e) => { if (!pop.contains(e.target)) close(); }, true);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); }, true);
-  document.addEventListener('scroll', close, true);
 
-  api.content.addAction({ id: 'translate', label: 'ترجم', on: ['selection'], run: ({ text }) => show(text) });
+  api.content.addAction({ id: 'translate', label: 'ترجم', on: ['selection'], run: ({ text, at }) => show(text, at) });
   // Anywhere else (a course file, a card, an announcement): the shortcut reads what is selected in the page.
-  api.shortcuts.on('selection', () => show(window.getSelection()?.toString()));
+  api.shortcuts.on('selection', () => { const sel = getSelection(); show(sel.toString(), sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null); });
 
   const seen = new Map();
   api.spotlight.addProvider((q) => {
