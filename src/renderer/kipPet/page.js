@@ -147,6 +147,13 @@
     api.action('said');
   };
 
+  /** Takes his words down, once the pointer is not on them: a press on a button there must still count. */
+  function putAway(o) {
+    if (!bubble.open || bubble.o !== o) return;
+    if (bubble.held) later(() => putAway(o), 500);
+    else bubble.hide();
+  }
+
   function onDismiss() {
     S.kept = null;
     api.action('dismiss');
@@ -404,11 +411,13 @@
       }
       if (snap.speech && snap.speech.id !== S.speechId) {
         S.speechId = snap.speech.id;
-        S.kept = snap.speech.stay ? snap.speech : null;
-        say(snap.speech);
-      } else if (!snap.speech && S.kept) {
-        S.kept = null; // it is over
-        if (bubble.o.stay) bubble.hide();
+        S.kept = snap.speech.stay ? { ...snap.speech, told: true } : null;
+        say({ ...snap.speech, told: true });
+      } else if (!snap.speech && S.speechId) {
+        S.speechId = ''; // it is over, or nobody is listening any more
+        S.kept = null;
+        S.next = null;
+        if (bubble.open && bubble.o.told) putAway(bubble.o);
       }
       if (first) later(() => body.waveFor(1700), 600);
     }),

@@ -1374,6 +1374,8 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           const wait = (ms) => new Promise((r) => setTimeout(r, ms));
           const cell = (id) => document.querySelector('.pk-bento-cell[data-widget="' + id + '"]');
           await wait(2500);
+          // Kip speaks only to somebody who can see him, and nobody looks at a test's hidden window: this one is watched.
+          window.PolyKitWindowShown.isWatched = () => true;
           const pomo = cell('pomodoro-timer');
           const presets = pomo.querySelector('.pk-pomo-presets');
           pomo.querySelector('[data-preset^="50:"]').click();
@@ -1407,8 +1409,6 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
             });
           }
           // His bubble wraps a long line at any size and zoom: nothing sticks out.
-          // He speaks only to somebody who can see him, and nobody looks at a test's hidden window: this one is watched.
-          window.PolyKitWindowShown.isWatched = () => true;
           const bubble = kipScene.querySelector('.kip-bubble');
           const bubbleFaults = [];
           let bubblesSeen = 0;

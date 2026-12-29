@@ -6,6 +6,7 @@
 //   4. Small talk waits at least CHAT_GAP and never happens while you focus. Tucked away, he only says what is urgent.
 //   5. News that matters (`stay`) is kept up until it is dismissed or no longer true, also across a restart.
 //      While something urgent is up, news that can wait does.
+//   6. What gathered while nobody was listening never comes out in a row (`back`).
 (function (root) {
   'use strict';
 
@@ -262,6 +263,13 @@
       save(now);
     }
 
+    /** Somebody is listening again: of the small things that happened meanwhile the best is left, and news takes its time. */
+    function back() {
+      const small = queue.filter((m) => m.kind === 'event' && m.ttl < HOUR).sort((a, b) => b.rank - a.rank);
+      queue = queue.filter((m) => !small.includes(m) || m === small[0]);
+      for (const m of queue) m.waited = true;
+    }
+
     /**
      * The next thing to say, or null. audience: { focusing, tucked, busy (somebody is reading, dragging or typing) }.
      * The caller only asks when Kip can be seen.
@@ -271,7 +279,7 @@
       if (busy) return null;
       const quiet = spokeAt ? now - spokeAt : Infinity;
       const allowed = (m) => {
-        if (quiet < BREATH[(m.urgent && 'urgent') || (m.stay && 'stay') || m.kind]) return false;
+        if (quiet < BREATH[(m.urgent && 'urgent') || (m.waited && 'heads') || (m.stay && 'stay') || m.kind]) return false;
         if (m.kind === 'heads' && !m.urgent && kept.some((k) => k.urgent)) return false;
         if (focusing) return Boolean(m.urgent || m.duringFocus);
         return !tucked || Boolean(m.urgent);
@@ -310,7 +318,7 @@
       return lines[left.last];
     }
 
-    return { look, next, keeping, dismiss, draw, add: (id, now, extra) => add(id, { now: new Date(now) }, extra), touched: (now) => { spokeAt = now; }, waiting: () => queue.map((m) => m.id) };
+    return { look, next, back, keeping, dismiss, draw, add: (id, now, extra) => add(id, { now: new Date(now) }, extra), touched: (now) => { spokeAt = now; }, waiting: () => queue.map((m) => m.id) };
   }
 
   const api = { create, MOMENTS, CHAT_GAP, FIRST_CHAT, BREATH, chatBanks };

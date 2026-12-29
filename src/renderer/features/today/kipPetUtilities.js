@@ -35,7 +35,11 @@
       if (Reminders.countdownLeft(c) <= 0) {
         state.kipCountdown = null;
         const vars = { timerMinutes: c.minutes, timerPlural: c.minutes === 1 ? '' : 's' };
-        if (!Voice.kipHappened('timerUp', { vars })) appApi.toast(`Your ${c.minutes} minute timer is up.`);
+        if (!Voice.kipHappened('timerUp', { vars })) {
+          const up = `Your ${c.minutes} minute timer is up.`;
+          appApi.toast(up);
+          if (!root.document.hasFocus()) root.polykit?.notifier?.send?.({ title: 'PolyKit', body: up })?.catch?.(() => {});
+        }
       }
       announce();
     }

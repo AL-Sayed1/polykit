@@ -230,7 +230,7 @@
           id: 'desktop',
           title: 'Take him out onto your desktop',
           blocks: [
-            ['p', 'Kip can leave his card and live on your desktop, on top of your other windows, and your clicks pass straight through everywhere except Kip himself.'],
+            ['p', 'Kip can leave his card and live on your desktop, on top of your other windows, and your clicks pass straight through everywhere except Kip himself. While you use another app he keeps quiet, and answers only when you click or pet him.'],
             ['steps', [
               'Press on Kip in his card and drag. He pops out under your pointer.',
               'Carry him anywhere and let go. He drops to the bottom of your screen and lands on his feet.',

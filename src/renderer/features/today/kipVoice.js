@@ -18,7 +18,8 @@
 
     /**
      * Where he can speak: { visible(), busy(), tucked?(), show(words) }, and to keep news up: held() (the text that is
-     * up and stays, or '') and release(). The first one that can be seen has him.
+     * up and stays, or '') and release(). The first one that can be seen has him. listening(): whether PolyKit has the
+     * focus, for a place that can be seen without it; there he only answers what is done to him.
      */
     const stages = { wardrobe: null, desktop: null, card: null };
     let director = null;
@@ -149,6 +150,8 @@
 
     // ---- speaking ----------------------------------------------------------------------------------------------------
     const currentStage = () => Object.values(stages).find((s) => s && s.visible()) || null;
+    const isListening = (stage) => Boolean(stage) && stage.listening?.() !== false;
+    let alone = false; // nobody was listening at the last tick
 
     function vars(extra) {
       const S = pkRoot.PolyKitShortcutState;
@@ -172,7 +175,7 @@
 
     function speak(m, quiet = false) {
       const stage = currentStage();
-      if (!stage) return false;
+      if (!stage || !(m.asked || isListening(stage))) return false;
       m.line ||= director.draw(m.bank, MESSAGE_BANK[m.bank]);
       const words = wordsFor(m.bank, m);
       if (!words.text) return false;
@@ -185,7 +188,7 @@
       let kind = m.title ? 'heads' : 'say';
       if (m.shout) kind = 'shout';
       if (m.think) kind = 'think';
-      stage.show({ ...words, kind, title: m.title || '', tone: m.tone || '', buttons: buttonsOf(m), urgent: Boolean(m.urgent), party: Boolean(m.party), ms: m.ms || 0, stay: Boolean(m.stay && stage.held), quiet });
+      stage.show({ ...words, kind, title: m.title || '', tone: m.tone || '', buttons: buttonsOf(m), urgent: Boolean(m.urgent), party: Boolean(m.party), asked: Boolean(m.asked), ms: m.ms || 0, stay: Boolean(m.stay && stage.held), quiet });
       upNow = m.stay ? m : null;
       return true;
     }
@@ -205,11 +208,11 @@
       upNow = null;
     }
 
-    /** He answers something you did to him, at once. False when nobody can see him. */
+    /** Says it at once. False when nobody can see him, or PolyKit is not in focus and it is no answer to a touch (`asked`). */
     function kipSays(bank, options = {}) {
-      if (!director) return false;
+      if (!director || !speak({ bank, ...options })) return false;
       director.touched(Date.now());
-      return speak({ bank, ...options });
+      return true;
     }
 
     /** The same, for a touch. False (so he makes a gesture instead) when it just happened, or while you focus. */
@@ -217,13 +220,13 @@
       const now = Date.now();
       if (kipIsFocusing() || now - (reacted.get(bank) ?? -Infinity) < REACT_AGAIN_MS) return false;
       reacted.set(bank, now);
-      return kipSays(bank, options);
+      return kipSays(bank, { asked: true, ...options });
     }
 
     /** Something done to Kip himself, on his card or on the desktop (kip/touch.js). False when he said nothing. */
     function kipTouched(what, { id, art } = {}) {
       if (what === 'corner') return kipSecret('saver') || kipSays('corner');
-      if (what === 'pongWin' && kipSecret('headband')) return kipSays('pongWin');
+      if (what === 'pongWin' && kipSecret('headband')) return kipSays('pongWin', { asked: true });
       if (what === 'glass') {
         Levels.saveKipCustomization({ phosphorTheme: id }, Number(Storage.get('level')) || 1);
         appApi.renderDeskCompanionCard();
@@ -235,9 +238,9 @@
       return kipReact({ pongWin: 'pongYou', landed: 'land' }[what] || what);
     }
 
-    /** Puts something that happened in line (a finished countdown); see director.js MOMENTS. */
+    /** Puts something that happened in line (a finished countdown); see director.js MOMENTS. False when he cannot tell it now. */
     function kipHappened(id, options) {
-      if (!director || !currentStage()) return false;
+      if (!director || !isListening(currentStage())) return false;
       director.add(id, Date.now(), options);
       kipTick();
       return true;
@@ -256,7 +259,12 @@
       noticeLevel();
       if (day.pomodoro.completed >= ROUNDS_FOR_TOMATO) kipSecret('tomato');
       const stage = currentStage();
-      if (!stage) return;
+      if (!isListening(stage)) {
+        alone = true;
+        return;
+      }
+      if (alone) director.back();
+      alone = false;
       const m = director.next(Date.now(), { focusing: kipIsFocusing(), tucked: Boolean(stage.tucked?.()), busy: stage.busy() });
       if (m) speak(m);
       else keepUp(stage);

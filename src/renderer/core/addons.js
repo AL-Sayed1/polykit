@@ -1230,7 +1230,7 @@
         },
         /**
          * Kip says this now, for a few seconds (2 to 15), wherever he is: his Today card or the desktop. Nothing happens
-         * while nobody can see him. Start with a face in brackets to pick one, as in '[proud] Done!'.
+         * while nobody can see him or PolyKit is not in focus. Start with a face in brackets to pick one, as in '[proud] Done!'.
          */
         say(text, { seconds = 7 } = {}) {
           const line = cleanText(pkRoot.PolyKitKipData.noDashes(String(text ?? '')), 220);
