@@ -13,7 +13,6 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, askToQuit, dockIcons, dockMenu, describeStuck } = require('./mac-app-driver');
 
-const PORT = 9379;
 const MCP_PORT = 7831;
 const BUNDLE_ID = 'app.polykit.desktop';
 const BUILT = path.join(path.resolve(__dirname, '..'), 'dist', process.arch === 'arm64' ? 'mac-arm64' : 'mac', 'PolyKit.app');
@@ -24,7 +23,15 @@ const STOP = 'Stop Running in Background';
 
 const everyProcess = () => pidsUnder(`${APP}/Contents/`);
 const mainPid = () => pidsUnder(`${PROGRAM}`)[0];
-const inPolyKit = (expression) => inWindow(PORT, expression);
+// Each PolyKit picks a port of its own and writes it down. A fixed one stays taken while the background copy starts.
+const debugPort = () => {
+  try {
+    return Number(fs.readFileSync(path.join(lastDataDir, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+  } catch {
+    return 1;
+  }
+};
+const inPolyKit = (expression) => inWindow(debugPort, expression);
 const isShown = () => inPolyKit('window.polykit.window.isShown()');
 const mcpAnswers = () => fetch(`http://127.0.0.1:${MCP_PORT}/health`, { signal: AbortSignal.timeout(2000) }).then((res) => res.ok, () => false);
 const command = (pid) => spawnSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).stdout.trim();
@@ -43,8 +50,8 @@ async function open(config = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'polykit-quit-'));
   lastDataDir = dataDir;
   fs.writeFileSync(path.join(dataDir, 'config.json'), JSON.stringify({ autostart: false, auto_update: false, mcp: { enabled: true, port: MCP_PORT }, ...config }));
-  run('open', '-a', APP, '--env', `POLYKIT_DATA_DIR=${dataDir}`, '--env', 'POLYKIT_ADDONS=off', '--args', `--remote-debugging-port=${PORT}`);
-  await loaded(PORT);
+  run('open', '-a', APP, '--env', `POLYKIT_DATA_DIR=${dataDir}`, '--env', 'POLYKIT_ADDONS=off', '--args', '--remote-debugging-port=0');
+  await loaded(debugPort);
   assert.deepEqual(appRecords(BUNDLE_ID), [{ type: 'Foreground', leftSomething: false }]);
   await until('the MCP server', mcpAnswers, 10000);
   return { pid: mainPid(), dataDir };
@@ -67,7 +74,7 @@ async function assertInBackground(before) {
     const records = appRecords(BUNDLE_ID);
     return records.some((r) => r.type === 'UIElement') && !records.some((r) => r.type === 'Foreground' && !r.leftSomething);
   }, 10000);
-  await loaded(PORT);
+  await loaded(debugPort);
   await until('the MCP server to answer again', mcpAnswers, 15000);
   assert.equal(await isShown(), false);
   if (SHOWS_BACKGROUND) {
@@ -84,7 +91,7 @@ async function assertOpen(before) {
     const now = pidsUnder(PROGRAM).filter((p) => p !== before);
     return now.length === 1 && !command(now[0]).includes('--background') ? now[0] : 0;
   }, 20000);
-  await loaded(PORT);
+  await loaded(debugPort);
   await until('its window', isShown, 10000);
   assert.ok(!pidsUnder(PROGRAM).includes(before));
   assert.deepEqual(appRecords(BUNDLE_ID), [{ type: 'Foreground', leftSomething: false }]);
@@ -200,7 +207,7 @@ async function main() {
     } catch (err) {
       console.log(`[quit test] FAILED: ${title}`);
       console.log(`  processes:\n${everyProcess().map((p) => command(p).slice(0, 260)).join('\n') || 'none'}\n  macOS says: ${JSON.stringify(appRecords(BUNDLE_ID))}`);
-      console.log(`  pages: ${await fetch(`http://127.0.0.1:${PORT}/json`).then((res) => res.text(), String)}`);
+      console.log(`  pages: ${await fetch(`http://127.0.0.1:${debugPort()}/json`, { signal: AbortSignal.timeout(2000) }).then((res) => res.text(), String)}`);
       const log = path.join(lastDataDir, 'logs', 'main.log');
       if (fs.existsSync(log)) console.log(fs.readFileSync(log, 'utf8').slice(-4000));
       if (mainPid()) console.log(describeStuck(mainPid()));

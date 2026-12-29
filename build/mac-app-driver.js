@@ -29,10 +29,11 @@ async function killAll(path) {
   await until('PolyKit to stop', () => !pidsUnder(path).length, 10000);
 }
 
-/** Runs code in PolyKit's window, through the debugging port it was started with. */
+/** Runs code in PolyKit's window, through the debugging port it was started with: a number, or a function that finds it. */
 async function inWindow(port, expression) {
   const page = await until('the PolyKit window', async () => {
-    const list = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => []);
+    const at = typeof port === 'function' ? port() : port;
+    const list = await fetch(`http://127.0.0.1:${at}/json`, { signal: AbortSignal.timeout(2000) }).then((r) => r.json()).catch(() => []);
     return list.find((t) => /renderer\/index\.html/.test(t.url));
   }, 60000);
   const ws = new WebSocket(page.webSocketDebuggerUrl);
