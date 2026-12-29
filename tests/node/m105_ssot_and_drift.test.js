@@ -141,6 +141,12 @@ test('website builds offline from site/build.mjs, prunes stale docs, and preserv
     for (const [tag, url] of links) assert.equal(tag.includes('target="_blank" rel="noopener"'), !url.includes('/releases/download/'), tag);
     assert.ok(read('README.md').includes(`${REPO.siteUrl}store.html`), 'the README opens the Store through the website');
 
+    // Google's sign-in for PolyKit Sync points at this page: it keeps its address, the section, and the home page's link.
+    const privacy = fs.readFileSync(path.join(out, 'docs/privacy.html'), 'utf8');
+    assert.match(privacy, /id="polykit-sync"/);
+    assert.match(privacy, /href="privacy\.html#polykit-sync"/);
+    assert.match(home, /href="docs\/privacy\.html"/);
+
     const Docs = require('../../src/shared/helpDocs');
     for (const page of Docs.ordered()) {
       const file = page.id === 'welcome' ? 'docs/index.html' : `docs/${page.id}.html`;

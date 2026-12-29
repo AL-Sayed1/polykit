@@ -238,6 +238,11 @@ for (const file of orderedPageFiles) {
   require(path.join(pagesDir, file));
 }
 
+// What only the website says (docs-extra.js), added to the release's own pages.
+const DocsExtra = require('./docs-extra.js');
+for (const { page, after, section } of DocsExtra.sections) Docs.addSections(page, [section], { after });
+for (const { page, section, block: extra } of DocsExtra.notes) Docs.get(page)?.sections.find((s) => s.id === section)?.blocks.push(extra);
+
 const HOME = 'welcome';
 const pageFile = (id) => (id === HOME ? './' : `${id}.html`);
 
@@ -276,7 +281,7 @@ function webInline(text) {
   html = html.replace(new RegExp(`${OS_OPEN}([\\s\\S]*?)${OS_MID}([\\s\\S]*?)${OS_END}`, 'g'), '$1');
   html = html.replace(/<kbd class="pk-doc-kbd" data-kbd="([^"]+)">[^<]*<\/kbd>/g, (_, accel) => kbdFor(accel, 'pk-doc-kbd'));
   html = html.replace(/<kbd class="pk-doc-kbd" data-shortcut="([^"]+)">[^<]*<\/kbd>/g, (_, id) => kbdForAction(id, 'pk-doc-kbd'));
-  html = html.replace(/<a href="#" class="pk-doc-link" data-doc-link="([a-z0-9-]+)">/g, (_, id) => `<a href="${pageFile(id)}" class="pk-doc-link">`);
+  html = html.replace(/<a href="#" class="pk-doc-link" data-doc-link="([a-z0-9-]+)"(?: data-doc-section="([a-z0-9-]+)")?>/g, (_, id, section) => `<a href="${pageFile(id)}${section ? `#${section}` : ''}" class="pk-doc-link">`);
   return html;
 }
 const fmtKeys = (accel, os) => Platform.formatShortcut(accel, os === 'mac' ? 'darwin' : 'win32');
