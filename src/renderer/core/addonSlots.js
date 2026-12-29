@@ -511,11 +511,15 @@
       const hh = String(when.getHours()).padStart(2, '0');
       const mm = String(when.getMinutes()).padStart(2, '0');
       const allDay = Boolean(it.allDay) || bareDay;
+      const until = it.end && !allDay ? new Date(it.end) : null;
+      const endTime = until > when && toDateKey(until) === toDateKey(when) ? `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}` : '';
       const coursework = it.coursework?.id ? courseworkRef(layer.addonId, it.coursework) : null;
       out.push({
         type: layer.key,
         dateKey: toDateKey(when),
         sortTime: allDay ? '00:00' : `${hh}:${mm}`,
+        allDay,
+        endTime,
         timeLabel: String(it.timeLabel || (allDay ? 'All Day' : `${hh}:${mm}`)).slice(0, 30),
         title: String(it.title).slice(0, 200),
         sub: String(it.sub || layer.label).slice(0, 120),

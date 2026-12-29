@@ -71,8 +71,8 @@
   }
 
   function newTask() {
-    goTo('tasks');
-    setTimeout(() => openTaskCreateSheet(), 40);
+    closeSpotlight();
+    openTaskCreateSheet();
   }
 
   const quickNote = () => appCtx.features.notebookCapture?.open();
@@ -245,11 +245,11 @@
         ['study-remind-sheet', () => $('study-remind-sheet')?.classList.add('hidden')],
         ['study-exam-history-sheet', () => closeExamHistoryModal()],
         ['spotlight-sheet', () => closeSpotlight()],
-        ['task-create-sheet', () => closeTaskCreateSheet()],
         ['friend-overlap-sheet', () => closeFriendOverlapSheet()],
         ['kip-customize-sheet', () => closeKipCustomizeModal()],
         ['pomodoro-sheet', () => closePomodoroSheet()],
         ['instructor-card-popover', () => closeInstructorPopover()],
+        ['task-panel', () => closeTaskCreateSheet()],
       ];
       for (const [id, closeFn] of modalStack) {
         const el = $(id);

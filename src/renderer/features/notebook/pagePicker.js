@@ -118,6 +118,7 @@
 
     return { open };
   });
+  pkRoot.PolyKitNotePages = { listPages, matchPages }; // also for the links of a task
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { name: 'notebookPagePicker', factory, listPages, matchPages };
   }

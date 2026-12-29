@@ -48,15 +48,7 @@
       }
       return { tasks: true, schedule: true, ics: true };
     })(),
-    calSubColor: '#58B2BA',
     taskFilter: 'active',
-    taskSearch: '',
-    taskDueFilter: 'all',
-    taskPriorityFilter: 'all',
-    taskSourceFilter: 'all',
-    editingTaskId: null,
-    newTaskLinkedDeckIds: new Set(),
-    editTaskLinkedDeckIds: new Set(),
 
     // Study Hub & Offline Vault
     studyDecks: [],

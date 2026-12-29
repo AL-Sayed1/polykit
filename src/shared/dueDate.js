@@ -13,7 +13,9 @@
 
   const isOverdue = (task, now = Date.now()) => !task?.completed && at(task) < now;
 
-  /** "Today", "Tomorrow", "Yesterday" or "Mon, Dec 29" (with the year when it is another one), and the time if there is one. */
+  const FAR = 180; // days; nearer than this, "Jan 5" can only be one January
+
+  /** "Today", "Tomorrow", "Yesterday" or "Mon, Dec 29" (with the year when it is another one and far away), and the time if there is one. */
   function label({ dueDate, dueTime } = {}, now = Date.now()) {
     const day = new Date(`${dueDate || ''}T00:00:00`);
     if (Number.isNaN(day.getTime())) return '';
@@ -21,7 +23,7 @@
     today.setHours(0, 0, 0, 0);
     const away = Math.round((day - today) / DAY); // rounded, as a day can have 23 or 25 hours
     const said = { '-1': 'Yesterday', 0: 'Today', 1: 'Tomorrow' }[away]
-      || day.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', ...(day.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) });
+      || day.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', ...(day.getFullYear() !== today.getFullYear() && Math.abs(away) > FAR ? { year: 'numeric' } : {}) });
     return dueTime ? `${said} · ${dueTime}` : said;
   }
 

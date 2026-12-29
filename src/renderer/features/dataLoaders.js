@@ -189,11 +189,13 @@
   }
 
   function updateTasksBadge() {
-    const activeCount = state.todos.filter((t) => !t.completed).length;
+    // What wants doing today, late work included: a number to act on, not the length of the whole list.
+    const count = appCtx.features.tasks.model.forToday().length;
     const badge = $('nav-tasks-badge');
     if (badge) {
-      badge.textContent = String(activeCount);
-      badge.classList.toggle('hidden', activeCount <= 0);
+      badge.textContent = String(count);
+      badge.classList.toggle('hidden', count <= 0);
+      badge.title = `${count} for today`;
     }
   }
 
