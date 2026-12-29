@@ -1,5 +1,5 @@
 {
-  "polykit": "4.3.3",
+  "polykit": "4.4.0",
   "contexts": {
     "main": {
       "title": "Main module (Node.js, main process)",

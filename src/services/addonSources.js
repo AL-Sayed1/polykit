@@ -118,7 +118,7 @@ function entryOf(raw, repository, appVersion) {
     id,
     name,
     category,
-    tags: tagList([...texts(raw?.tags, LISTING.tags, LISTING.tag), ...texts([tag], 1, LISTING.tag)]),
+    tags: tagList([...texts(raw?.tags, LISTING.tags, LISTING.tag), ...texts([tag], 1, LISTING.tag)]).filter((t) => t.toLowerCase() !== category.toLowerCase()),
     summary: text(raw?.summary),
     description: texts(raw?.description, LISTING.paragraphs, LISTING.paragraph),
     pictures: (Array.isArray(raw?.pictures) ? raw.pictures : [])

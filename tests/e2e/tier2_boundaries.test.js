@@ -591,7 +591,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
         });
         assert.equal(smoke.exitCode, 0, smoke.stderr);
         assert.match(smoke.report.customResult.text, /Software Engineering Studio|IT\s*6011/);
-        assert.match(smoke.report.customResult.text, /Connect your LMS/);
+        assert.match(smoke.report.customResult.text, /Bring your courses in/);
       } finally {
         env.cleanup();
       }

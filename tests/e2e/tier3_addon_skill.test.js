@@ -56,9 +56,13 @@ describe('Tier 3: building addons with AI', () => {
         out.buildButton = $('btn-set-addons-build')?.textContent.trim() || '';
         out.hint = $('set-addons-build-hint')?.innerText || '';
         out.aiCardInSettings = Boolean(sec?.querySelector('[data-ai-skill-card]'));
-        // The addon list lives in the Manage Addons popup.
-        out.devRow = document.querySelector('#addons-sheet [data-addon-id="dev-pal"]')?.textContent || '';
-        out.devRowRemove = Boolean(document.querySelector('#addons-sheet [data-addon-id="dev-pal"] .btn-danger'));
+        $('btn-set-addons-installed').click();
+        await sleep(600);
+        const row = document.querySelector('#view-addons .pk-store-item');
+        out.devRow = row?.innerText || '';
+        out.devRowControls = row?.querySelectorAll('.pk-store-switch, [data-more-installed]').length;
+        document.querySelector('#view-addons [data-leave]').click();
+        await sleep(300);
         $('btn-set-addons-build')?.click();
         await sleep(800);
         out.guideOpen = document.querySelector('.view.active')?.id || '';
@@ -87,8 +91,8 @@ describe('Tier 3: building addons with AI', () => {
       assert.equal(out.buildButton, 'Build Your Own');
       assert.match(out.hint, /Kip/);
       assert.equal(out.aiCardInSettings, false, 'Settings stays tidy: the AI card is on the guide');
-      assert.match(out.devRow, /From folder/);
-      assert.equal(out.devRowRemove, false, 'a linked folder is unlinked with pkaddon, not removed');
+      assert.match(out.devRow, /Loaded from/);
+      assert.equal(out.devRowControls, 0, 'a linked folder is unlinked with pkaddon, not removed');
       assert.equal(out.guideCard, true, 'Build Your Own opens the guide, which leads with the AI card');
     } finally {
       env.cleanup?.();

@@ -272,7 +272,9 @@ describe('Tier 3: addon extension points in the real app', () => {
         [...document.querySelectorAll('.pk-sheet-actions button')].find((b) => b.textContent === 'Cancel')?.click();
         await sleep(600);
         out.afterCancel = (await window.polykit.addons.list()).addons.map((a) => a.id);
-        out.rowLogo = document.querySelector('.pk-addon-row[data-addon-id="hooks-demo"] img.pk-addon-logo')?.naturalWidth || 0;
+        document.getElementById('btn-set-addons-installed').click();
+        await sleep(600);
+        out.rowLogo = document.querySelector('#view-addons .pk-store-item img.pk-store-logo')?.naturalWidth || 0;
         return out;
       })()`;
 
@@ -292,7 +294,7 @@ describe('Tier 3: addon extension points in the real app', () => {
 
       assert.equal(out.review.logo, 256);
       assert.ok(out.review.facts.length >= 3, out.review.facts.join(' | '));
-      assert.match(out.review.facts[0], /background process/);
+      assert.match(out.review.facts[0], /Works in the background/);
       assert.match(out.review.trust, /Only install addons you trust/);
       assert.ok(out.review.weight >= 700);
       assert.deepEqual(out.afterCancel, ['hooks-demo']);
