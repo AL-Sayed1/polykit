@@ -605,7 +605,7 @@ function createWindow({ hidden = false } = {}) {
       if (!isQuitting && !hideAfterFullScreen) shownWatch.hide();
       if (process.platform === 'win32' && !cfg.told_background) {
         store.saveConfig({ told_background: true }); // said once
-        showNativeNotification('PolyKit is still running', 'Its icon is by the clock, maybe under the arrow. Click it to open PolyKit, or right-click it to quit. You can turn this off in Settings.');
+        showNativeNotification('PolyKit is still running', 'Click its icon by the clock to open it, or right-click it to quit.');
       }
       if (cfg.mcp?.enabled !== false && !mcpRuntime.running && !mcp.isSyncInFlight()) {
         syncEmbeddedMcpServer().catch(() => {});
