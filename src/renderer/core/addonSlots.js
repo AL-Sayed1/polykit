@@ -364,19 +364,23 @@
     return def;
   }
 
-  /** Assignments and quizzes still to do with a due time after `after`, soonest first: [{ item, kind, due }]. */
-  function openDeadlines(after = Date.now()) {
+  /** Assignments and quizzes still to do with a due time after `after`, soonest first, without the ones ticked off in `tasks`: [{ item, kind, due }]. */
+  function openDeadlines(after = Date.now(), tasks = []) {
     const { isOpen } = courseworkSchema();
+    const ticked = tasks.filter((t) => t.completed && t.coursework);
     return [
       ...courseworkData('assignments').map((a) => ({ item: a, kind: 'assignments', due: a.dueAt })),
       ...courseworkData('assessments').map((q) => ({ item: q, kind: 'assessments', due: q.closeAt })),
-    ].filter((d) => d.due > after / 1000 && isOpen(d.item)).sort((a, b) => a.due - b.due);
+    ]
+      .filter((d) => d.due > after / 1000 && isOpen(d.item))
+      .filter(({ item, kind }) => !ticked.some((t) => global.PolyKitDueDate.isCopyOf(t, { id: item.id, provider: item.providerId, kind })))
+      .sort((a, b) => a.due - b.due);
   }
 
   /** The open assignment or quiz due soonest across every coursework provider, or null. */
-  function nextDeadline(now = Date.now()) {
+  function nextDeadline(now = Date.now(), tasks = []) {
     const nowSec = now / 1000;
-    const soonest = openDeadlines(now)[0];
+    const soonest = openDeadlines(now, tasks)[0];
     if (!soonest) return null;
     const { item, kind, due } = soonest;
     return {

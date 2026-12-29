@@ -55,7 +55,7 @@
 
   /** The deadline the card names: the soonest one any coursework provider reports. */
   function nextDue() {
-    const due = pkRoot.PolyKitAddonSlots?.nextDeadline?.();
+    const due = pkRoot.PolyKitAddonSlots?.nextDeadline?.(Date.now(), appCtx.features.tasks.model.all());
     return due ? { ...due, duedate_formatted: appApi.formatEpoch(due.duedate) } : null;
   }
 

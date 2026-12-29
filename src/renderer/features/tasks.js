@@ -440,6 +440,7 @@
     rowApi,
     openTask,
     openWork,
+    closePanel: () => panel.close(),
     renderTasksView,
     redrawTasks,
     planFor,
